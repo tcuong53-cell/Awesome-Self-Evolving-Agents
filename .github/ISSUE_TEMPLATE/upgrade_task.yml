@@ -1,0 +1,49 @@
+name: Upgrade task
+description: Track one self-evolving agent upgrade item
+title: "[Upgrade]: "
+labels: ["upgrade"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should this upgrade achieve?
+      placeholder: Example: Add TraceStore so every agent run can be replayed.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: Concrete implementation checklist.
+      placeholder: |
+        - [ ] Define schema
+        - [ ] Implement storage
+        - [ ] Add tests
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How do we know this is done?
+      placeholder: |
+        - Trace exists for every run
+        - Failed tool calls are recorded
+        - Replay command works
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - agent
+        - tools
+        - traces
+        - eval
+        - skills
+        - infra
+        - docs
+    validations:
+      required: true
