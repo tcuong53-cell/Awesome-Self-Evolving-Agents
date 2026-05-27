@@ -73,6 +73,50 @@ We provide fully open-sourced, production-grade blueprints for your agents:
 | [Python Bounty Hunter](./agent-templates/python-bounty-hunter) | Automated Bug Bounty & PR Submissions | DeepSeek-V4-Pro, Qwen3-480B, Llama-3.3 | Smart Rate-Limit Pool Rotation & Fast Git-Shallow Clones |
 | [NodeJS Auto-Patcher](./agent-templates/nodejs-coder) | Package Vulnerability Self-Healing | DeepSeek-V4-Flash | Automatic `npm audit fix` isolation inside Docker |
 
+### Quick Start: TraceStore & CriticAgent
+
+We have implemented the foundational components of the self-evolving loop in the `src/` directory. Here is how you can use them:
+
+```python
+from src.traces.trace_store import TraceStore, Trace, Step, ToolCall, Observation
+from src.agent.critic import CriticAgent
+from src.tools.registry import ToolRegistry, ToolMetadata
+from src.agent.skill_registry import SkillRegistry, Skill
+
+# 1. Initialize Registry and Store
+store = TraceStore("traces")
+registry = ToolRegistry()
+critic = CriticAgent()
+skill_reg = SkillRegistry("skills")
+
+# 2. Register tools with metadata
+registry.register(ToolMetadata(
+    name="run_sandbox",
+    description="Run commands inside a secure sandbox",
+    input_schema={"command": "str"},
+    output_schema={"output": "str"}
+))
+
+# 3. Record agent trace
+trace = Trace(final_answer="Bug fixed successfully!", cost=0.005, latency_ms=850)
+trace.plan.append(Step(
+    index=1, 
+    description="Locate the bug", 
+    status="completed",
+    tool_calls=[ToolCall(tool_name="run_sandbox", arguments={"command": "pytest"})]
+))
+store.save(trace)
+
+# 4. Evaluate the run quality
+scorecard = critic.evaluate(trace)
+print(f"Overall Score: {scorecard.overall} (Needs human review: {scorecard.needs_human_review})")
+
+# 5. Distill successful run into a skill
+if scorecard.overall > 0.8:
+    skill = skill_reg.promote_from_trace(trace, scorecard)
+    print(f"Promoted new skill: {skill.name}")
+```
+
 ### Quick Start: Implementing a Hard Timeout Guard against Infinite Loops
 To prevent your agent from freezing during TDD sandbox execution when it accidentally introduces an infinite loop (`while True`), wrap your subprocess calls with a hard timeout constraint:
 
